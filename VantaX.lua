@@ -1,290 +1,360 @@
-
 --[[
-    VANTAX HUB
-    BLOOD RED EDITION
-    BLOX FRUITS | DELTA
-    LUNYX
+    VANTAX HUB | BLOOD RED EDITION
+    Blox Fruits | Delta Android
+    Rayfield Gen2 UI
+    Original VantaX graphics options preserved
 ]]
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
-local UIS = game:GetService("UserInputService")
-
 local Player = Players.LocalPlayer
 
--- CONFIGURATION
-local FPS = 120
-local Enabled = false
-local Optimized = {}
-
--- FPS CAP
-if typeof(setfpscap) == "function" then
-    pcall(setfpscap, FPS)
+--// FPS CAP (executor-dependent; does not guarantee the target FPS)
+local TARGET_FPS = 120
+if type(setfpscap) == "function" then
+    pcall(setfpscap, TARGET_FPS)
 end
 
--- GUI
-local GUI = Instance.new("ScreenGui")
-GUI.Name = "VantaXHub"
-GUI.ResetOnSpawn = false
-GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+--// Rayfield Gen2
+local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
 
-local success = pcall(function()
-    GUI.Parent = game:GetService("CoreGui")
-end)
+local BloodTheme = {
+    WindowColor = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 3, 7)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(43, 4, 12)),
+    }),
+    ShadowColor = Color3.fromRGB(120, 0, 18),
+    SurfaceStroke = Color3.fromRGB(105, 18, 30),
+    ContentColor = Color3.fromRGB(245, 225, 228),
+    TitlingColor = Color3.fromRGB(255, 235, 238),
+    ActionColor = Color3.fromRGB(255, 65, 85),
+    TabColor = Color3.fromRGB(235, 190, 196),
+    TabBackground = ColorSequence.new(
+        Color3.fromRGB(105, 0, 18),
+        Color3.fromRGB(155, 5, 28)
+    ),
+    AccentColor = Color3.fromRGB(220, 12, 38),
+    AccentStroke = Color3.fromRGB(255, 65, 85),
+    AccentGlow = 0.35,
+    ElementGradient = ColorSequence.new(
+        Color3.fromRGB(48, 7, 14),
+        Color3.fromRGB(31, 4, 9)
+    ),
+    ElementStroke = Color3.fromRGB(115, 20, 34),
+    FieldBackground = Color3.fromRGB(35, 5, 11),
+    SliderBackground = Color3.fromRGB(75, 12, 23),
+    SliderProgress = ColorSequence.new(
+        Color3.fromRGB(175, 0, 27),
+        Color3.fromRGB(255, 45, 65)
+    ),
+    ToggleTrack = Color3.fromRGB(80, 15, 25),
+    ToggleKnobOff = Color3.fromRGB(190, 165, 170),
+    DropdownHighlight = Color3.fromRGB(130, 0, 22),
+}
 
-if not success or not GUI.Parent then
-    GUI.Parent = Player:WaitForChild("PlayerGui")
-end
+local Window = Rayfield:CreateWindow({
+    name = "VantaX Hub",
+    subtitle = "BLOOD RED EDITION | BLOX FRUITS",
+    theme = BloodTheme,
+    sidebarLayout = true,
+})
 
--- COLORS
-local RED = Color3.fromRGB(190, 0, 25)
-local BLOOD = Color3.fromRGB(65, 0, 8)
-local DARK = Color3.fromRGB(25, 0, 4)
-local WHITE = Color3.fromRGB(255, 255, 255)
+local MainTab = Window:CreateTab({ name = "FPS & Graphics", icon = "gauge" })
+local InfoTab = Window:CreateTab({ name = "Information", icon = "info" })
 
--- MAIN PANEL
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.fromOffset(280, 205)
-Main.Position = UDim2.new(0.5, -140, 0.5, -102)
-Main.BackgroundColor3 = DARK
-Main.BorderSizePixel = 0
-Main.Parent = GUI
+--// Original option set
+local options = {
+    shadows = false,
+    particles = false,
+    textures = false,
+    materials = false,
+    water = false,
+    post = false,
+    terrain = false,
+}
 
-local Corner = Instance.new("UICorner")
-Corner.CornerRadius = UDim.new(0, 12)
-Corner.Parent = Main
+local saved = {}
+local originalQuality = nil
+local applying = false
 
-local Stroke = Instance.new("UIStroke")
-Stroke.Color = RED
-Stroke.Thickness = 2
-Stroke.Parent = Main
-
--- HEADER
-local Header = Instance.new("Frame")
-Header.Size = UDim2.new(1, 0, 0, 48)
-Header.BackgroundColor3 = BLOOD
-Header.BorderSizePixel = 0
-Header.Parent = Main
-
-local HeaderCorner = Instance.new("UICorner")
-HeaderCorner.CornerRadius = UDim.new(0, 12)
-HeaderCorner.Parent = Header
-
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, -55, 1, 0)
-Title.Position = UDim2.fromOffset(14, 0)
-Title.BackgroundTransparency = 1
-Title.Text = "VantaX Hub"
-Title.TextColor3 = WHITE
-Title.TextSize = 22
-Title.Font = Enum.Font.GothamBold
-Title.TextXAlignment = Enum.TextXAlignment.Left
-Title.Parent = Header
-
-local Close = Instance.new("TextButton")
-Close.Size = UDim2.fromOffset(35, 35)
-Close.Position = UDim2.new(1, -42, 0, 6)
-Close.BackgroundColor3 = RED
-Close.Text = "X"
-Close.TextColor3 = WHITE
-Close.TextSize = 16
-Close.Font = Enum.Font.GothamBold
-Close.Parent = Header
-
-Instance.new("UICorner", Close).CornerRadius = UDim.new(0, 8)
-
--- SUBTITLE
-local Subtitle = Instance.new("TextLabel")
-Subtitle.Size = UDim2.new(1, -20, 0, 25)
-Subtitle.Position = UDim2.fromOffset(10, 55)
-Subtitle.BackgroundTransparency = 1
-Subtitle.Text = "BLOX FRUITS  |  PERFORMANCE"
-Subtitle.TextColor3 = Color3.fromRGB(220, 100, 110)
-Subtitle.TextSize = 11
-Subtitle.Font = Enum.Font.GothamBold
-Subtitle.Parent = Main
-
--- FPS BUTTON
-local Boost = Instance.new("TextButton")
-Boost.Size = UDim2.new(1, -30, 0, 43)
-Boost.Position = UDim2.fromOffset(15, 92)
-Boost.BackgroundColor3 = RED
-Boost.Text = "FPS BOOST: OFF"
-Boost.TextColor3 = WHITE
-Boost.TextSize = 15
-Boost.Font = Enum.Font.GothamBold
-Boost.Parent = Main
-
-Instance.new("UICorner", Boost).CornerRadius = UDim.new(0, 8)
-
--- STATUS
-local Status = Instance.new("TextLabel")
-Status.Size = UDim2.new(1, -20, 0, 25)
-Status.Position = UDim2.fromOffset(10, 143)
-Status.BackgroundTransparency = 1
-Status.Text = "STATUS: STANDBY"
-Status.TextColor3 = Color3.fromRGB(180, 180, 180)
-Status.TextSize = 12
-Status.Font = Enum.Font.Gotham
-Status.Parent = Main
-
-local Footer = Instance.new("TextLabel")
-Footer.Size = UDim2.new(1, 0, 0, 20)
-Footer.Position = UDim2.fromOffset(0, 178)
-Footer.BackgroundTransparency = 1
-Footer.Text = "VANTAX HUB  •  BLOOD EDITION"
-Footer.TextColor3 = RED
-Footer.TextSize = 9
-Footer.Font = Enum.Font.GothamBold
-Footer.Parent = Main
-
--- SAVE ORIGINAL PROPERTIES
-local function Change(obj, property, value)
-    Optimized[obj] = Optimized[obj] or {}
-
-    if Optimized[obj][property] == nil then
-        local ok, original = pcall(function()
-            return obj[property]
+local function saveAndSet(object, property, value)
+    if not object then return end
+    saved[object] = saved[object] or {}
+    if saved[object][property] == nil then
+        local ok, oldValue = pcall(function()
+            return object[property]
         end)
-
-        if not ok then return end
-        Optimized[obj][property] = original
+        if ok then
+            saved[object][property] = oldValue
+        else
+            return
+        end
     end
-
     pcall(function()
-        obj[property] = value
+        object[property] = value
     end)
 end
 
--- OPTIMIZATION
-local function Optimize(obj)
-    if not Enabled then return end
-
-    if obj:IsA("ParticleEmitter")
-    or obj:IsA("Trail")
-    or obj:IsA("Beam")
-    or obj:IsA("Fire")
-    or obj:IsA("Smoke")
-    or obj:IsA("Sparkles") then
-        Change(obj, "Enabled", false)
-
-    elseif obj:IsA("PostEffect") then
-        Change(obj, "Enabled", false)
-
-    elseif obj:IsA("Decal")
-    or obj:IsA("Texture") then
-        Change(obj, "Transparency", 1)
-
-    elseif obj:IsA("BasePart") then
-        Change(obj, "CastShadow", false)
-    end
-end
-
-local function Restore()
-    for obj, properties in pairs(Optimized) do
-        if obj.Parent then
-            for property, original in pairs(properties) do
+local function restoreSaved()
+    for object, properties in pairs(saved) do
+        if object and object.Parent then
+            for property, oldValue in pairs(properties) do
                 pcall(function()
-                    obj[property] = original
+                    object[property] = oldValue
                 end)
             end
         end
     end
+    table.clear(saved)
 
-    table.clear(Optimized)
+    if originalQuality ~= nil then
+        pcall(function()
+            settings().Rendering.QualityLevel = originalQuality
+        end)
+        originalQuality = nil
+    end
 end
 
-local function Activate()
-    Enabled = true
-
-    Lighting.GlobalShadows = false
-    Lighting.FogEnd = 100000
-    Lighting.EnvironmentDiffuseScale = 0
-    Lighting.EnvironmentSpecularScale = 0
-
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        Optimize(obj)
+local function optimizeObject(object)
+    if options.shadows and object:IsA("BasePart") then
+        saveAndSet(object, "CastShadow", false)
     end
 
-    Status.Text = "STATUS: OPTIMIZED"
-    Status.TextColor3 = Color3.fromRGB(255, 65, 75)
-    Boost.Text = "FPS BOOST: ON"
-    Boost.BackgroundColor3 = Color3.fromRGB(100, 0, 12)
+    if options.materials and object:IsA("BasePart") then
+        saveAndSet(object, "Material", Enum.Material.SmoothPlastic)
+        saveAndSet(object, "Reflectance", 0)
+    end
+
+    if options.textures and (object:IsA("Decal") or object:IsA("Texture")) then
+        saveAndSet(object, "Transparency", 1)
+    end
+
+    if options.particles and (
+        object:IsA("ParticleEmitter") or object:IsA("Trail") or
+        object:IsA("Beam") or object:IsA("Smoke") or
+        object:IsA("Fire") or object:IsA("Sparkles")
+    ) then
+        saveAndSet(object, "Enabled", false)
+    end
+
+    if options.post and object:IsA("PostEffect") then
+        saveAndSet(object, "Enabled", false)
+    end
+
+    if options.terrain and object:IsA("Clouds") then
+        saveAndSet(object, "Enabled", false)
+    end
 end
 
-local function Deactivate()
-    Enabled = false
-    Restore()
+local function applyOptions()
+    if applying then return end
+    applying = true
 
-    Status.Text = "STATUS: DISABLED"
-    Status.TextColor3 = Color3.fromRGB(180, 180, 180)
-    Boost.Text = "FPS BOOST: OFF"
-    Boost.BackgroundColor3 = RED
-end
+    restoreSaved()
 
-Workspace.DescendantAdded:Connect(function(obj)
-    if Enabled then
-        task.defer(Optimize, obj)
+    if options.shadows then
+        saveAndSet(Lighting, "GlobalShadows", false)
     end
-end)
 
--- BUTTON
-Boost.MouseButton1Click:Connect(function()
-    if Enabled then
-        Deactivate()
-    else
-        Activate()
+    if options.post then
+        saveAndSet(Lighting, "EnvironmentSpecularScale", 0)
+        saveAndSet(Lighting, "EnvironmentDiffuseScale", 0)
     end
-end)
 
--- CLOSE
-Close.MouseButton1Click:Connect(function()
-    GUI:Destroy()
-end)
+    local terrain = Workspace:FindFirstChildOfClass("Terrain")
+    if terrain and options.water then
+        saveAndSet(terrain, "WaterWaveSize", 0)
+        saveAndSet(terrain, "WaterWaveSpeed", 0)
+        saveAndSet(terrain, "WaterReflectance", 0)
+    end
+    if terrain and options.terrain then
+        saveAndSet(terrain, "Decoration", false)
+    end
 
--- DRAG MOBILE + PC
-local Dragging = false
-local DragInput
-local DragStart
-local StartPosition
+    for _, object in ipairs(Workspace:GetDescendants()) do
+        optimizeObject(object)
+    end
+    for _, object in ipairs(Lighting:GetDescendants()) do
+        optimizeObject(object)
+    end
 
-Header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
+    local anyEnabled = false
+    for _, enabled in pairs(options) do
+        if enabled then
+            anyEnabled = true
+            break
+        end
+    end
 
-        Dragging = true
-        DragStart = input.Position
-        StartPosition = Main.Position
-
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                Dragging = false
+    if anyEnabled then
+        pcall(function()
+            if originalQuality == nil then
+                originalQuality = settings().Rendering.QualityLevel
             end
+            settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        end)
+    end
+
+    applying = false
+end
+
+local function setAll(value)
+    for key in pairs(options) do
+        options[key] = value
+    end
+    applyOptions()
+end
+
+--// Master switch and individual controls
+local toggleRefs = {}
+
+local function createGraphicsToggle(flag, title, description, key)
+    toggleRefs[key] = MainTab:CreateToggle({
+        name = title,
+        description = description,
+        flag = flag,
+        value = false,
+        callback = function(value)
+            options[key] = value
+            applyOptions()
+        end,
+    })
+end
+
+local master = MainTab:CreateToggle({
+    name = "ULTRA LOW GRAPHICS",
+    description = "Liga todas as otimizações de uma vez",
+    flag = "VantaX_UltraLow",
+    value = false,
+    callback = function(value)
+        setAll(value)
+        for key, control in pairs(toggleRefs) do
+            if control and control.Set then
+                pcall(function()
+                    control:Set(value, true)
+                end)
+            end
+        end
+    end,
+})
+
+createGraphicsToggle("VantaX_NoShadows", "NO SHADOWS", "Desativar sombras", "shadows")
+createGraphicsToggle("VantaX_NoParticles", "NO PARTICLES", "Desativar partículas, trails, beams e efeitos", "particles")
+createGraphicsToggle("VantaX_NoTextures", "NO TEXTURES", "Ocultar decals e texturas", "textures")
+createGraphicsToggle("VantaX_LowMaterials", "LOW MATERIALS", "Usar SmoothPlastic e remover reflexos", "materials")
+createGraphicsToggle("VantaX_LowWater", "LOW WATER", "Reduzir ondas e reflexos da água", "water")
+createGraphicsToggle("VantaX_NoPostEffects", "NO POST EFFECTS", "Desativar efeitos pós-processamento", "post")
+createGraphicsToggle("VantaX_LowTerrain", "LOW TERRAIN", "Desativar decoração do terreno e nuvens", "terrain")
+
+MainTab:CreateButton({
+    name = "RESTORE ORIGINAL GRAPHICS",
+    description = "Restaura as propriedades gráficas salvas",
+    callback = function()
+        for key in pairs(options) do
+            options[key] = false
+        end
+        restoreSaved()
+        if master and master.Set then
+            pcall(function() master:Set(false, true) end)
+        end
+        for _, control in pairs(toggleRefs) do
+            if control and control.Set then
+                pcall(function() control:Set(false, true) end)
+            end
+        end
+        Rayfield:Notify({
+            title = "VantaX Hub",
+            content = "Gráficos originais restaurados.",
+            duration = 4,
+        })
+    end,
+})
+
+--// Apply selected options to objects created later
+Workspace.DescendantAdded:Connect(function(object)
+    if not applying then
+        task.defer(function()
+            if not applying then optimizeObject(object) end
+        end)
+    end
+end)
+Lighting.DescendantAdded:Connect(function(object)
+    if not applying then
+        task.defer(function()
+            if not applying then optimizeObject(object) end
         end)
     end
 end)
 
-UIS.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement
-    or input.UserInputType == Enum.UserInputType.Touch then
-        DragInput = input
+--// Live FPS readout (custom Rayfield Gen2 text control)
+local fpsControl = InfoTab:CreateCustom({
+    name = "FPS Counter",
+    value = "Measuring...",
+    flag = "VantaX_FPSCounter",
+    height = 42,
+    render = function(frame)
+        local label = Instance.new("TextLabel")
+        label.Name = "FPSValue"
+        label.Size = UDim2.fromScale(1, 1)
+        label.BackgroundTransparency = 1
+        label.Font = Enum.Font.GothamBold
+        label.TextSize = 16
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.Parent = frame
+        return function()
+            if label then label:Destroy() end
+        end
+    end,
+    update = function(frame, value, theme)
+        local label = frame:FindFirstChild("FPSValue")
+        if label then
+            label.Text = "FPS: " .. tostring(value)
+            label.TextColor3 = theme.TitlingColor
+        end
+    end,
+})
+
+InfoTab:CreateText({
+    name = "VantaX Hub",
+    text = "Blood Red Edition\nBlox Fruits graphics optimizer\n\nFPS cap request: " .. tostring(TARGET_FPS) .. " (executor/device dependent).",
+})
+
+local frames = 0
+local lastSample = os.clock()
+local fpsConnection = RunService.RenderStepped:Connect(function()
+    frames += 1
+    local now = os.clock()
+    if now - lastSample >= 1 then
+        local fps = math.floor(frames / (now - lastSample))
+        frames = 0
+        lastSample = now
+        if fpsControl and fpsControl.Set then
+            pcall(function()
+                fpsControl:Set(tostring(fps), true)
+            end)
+        end
     end
 end)
 
-UIS.InputChanged:Connect(function(input)
-    if Dragging and input == DragInput then
-        local Delta = input.Position - DragStart
+--// Restore changes if the UI is unloaded (where supported)
+local oldUnload = Window.Unload
+if type(oldUnload) == "function" then
+    -- The library owns its unload lifecycle; restore through a guarded heartbeat check.
+    task.spawn(function()
+        while Window and not Window.unloaded do
+            task.wait(1)
+        end
+        restoreSaved()
+        if fpsConnection then fpsConnection:Disconnect() end
+    end)
+end
 
-        Main.Position = UDim2.new(
-            StartPosition.X.Scale,
-            StartPosition.X.Offset + Delta.X,
-            StartPosition.Y.Scale,
-            StartPosition.Y.Offset + Delta.Y
-        )
-    end
-end)
+Rayfield:Notify({
+    title = "VantaX Hub",
+    content = "Blood Red Edition carregada.",
+    duration = 5,
+})
 
-print("[VantaX Hub] Loaded successfully!")
-print("[VantaX Hub] Blood Edition | FPS:", FPS)
+print("[VantaX Hub] Rayfield Blood Red Edition loaded")
