@@ -1,233 +1,156 @@
 
 --[[
-    VANTAX 2.0 | EXTREME FPS
-    Blox Fruits | Delta Android
+    VANTAX HUB
+    BLOOD RED EDITION
+    BLOX FRUITS | DELTA
+    LUNYX
 ]]
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
-local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 local UIS = game:GetService("UserInputService")
+
 local Player = Players.LocalPlayer
 
-local IMAGE_ID = "rbxassetid://1089519334891512389"
+-- CONFIGURATION
+local FPS = 120
+local Enabled = false
+local Optimized = {}
 
-local C = {
-    bg = Color3.fromRGB(9, 11, 21),
-    panel = Color3.fromRGB(18, 22, 37),
-    cyan = Color3.fromRGB(0, 220, 255),
-    purple = Color3.fromRGB(130, 75, 255),
-    white = Color3.fromRGB(240, 245, 255),
-    gray = Color3.fromRGB(130, 140, 160),
-    green = Color3.fromRGB(50, 240, 150)
-}
+-- FPS CAP
+if typeof(setfpscap) == "function" then
+    pcall(setfpscap, FPS)
+end
 
--- CLEANUP
-local guiParent = game:GetService("CoreGui")
-pcall(function()
-    guiParent = gethui()
+-- GUI
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "VantaXHub"
+GUI.ResetOnSpawn = false
+GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local success = pcall(function()
+    GUI.Parent = game:GetService("CoreGui")
 end)
 
-pcall(function()
-    local old = guiParent:FindFirstChild("VantaX")
-    if old then old:Destroy() end
-end)
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "VantaX"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = guiParent
-
--- HELPERS
-local function corner(obj, radius)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, radius)
-    c.Parent = obj
+if not success or not GUI.Parent then
+    GUI.Parent = Player:WaitForChild("PlayerGui")
 end
 
-local function border(obj, color)
-    local s = Instance.new("UIStroke")
-    s.Color = color
-    s.Thickness = 1
-    s.Transparency = 0.25
-    s.Parent = obj
-end
-
-local function makeText(parent, value, size, color)
-    local t = Instance.new("TextLabel")
-    t.BackgroundTransparency = 1
-    t.Text = value
-    t.TextSize = size
-    t.TextColor3 = color
-    t.Font = Enum.Font.GothamBold
-    t.Parent = parent
-    return t
-end
-
-local function draggable(frame, handle)
-    local dragging = false
-    local startPos, startInput
-
-    handle.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            dragging = true
-            startInput = input.Position
-            startPos = frame.Position
-        end
-    end)
-
-    UIS.InputChanged:Connect(function(input)
-        if dragging and (
-            input.UserInputType == Enum.UserInputType.Touch
-            or input.UserInputType == Enum.UserInputType.MouseMovement
-        ) then
-            local delta = input.Position - startInput
-            frame.Position = UDim2.new(
-                startPos.X.Scale, startPos.X.Offset + delta.X,
-                startPos.Y.Scale, startPos.Y.Offset + delta.Y
-            )
-        end
-    end)
-
-    UIS.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            dragging = false
-        end
-    end)
-end
+-- COLORS
+local RED = Color3.fromRGB(190, 0, 25)
+local BLOOD = Color3.fromRGB(65, 0, 8)
+local DARK = Color3.fromRGB(25, 0, 4)
+local WHITE = Color3.fromRGB(255, 255, 255)
 
 -- MAIN PANEL
-local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(285, 430)
-main.Position = UDim2.new(0.5, -142, 0.5, -215)
-main.BackgroundColor3 = C.bg
-main.ClipsDescendants = true
-main.Parent = gui
-corner(main, 13)
-border(main, C.cyan)
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.fromOffset(280, 205)
+Main.Position = UDim2.new(0.5, -140, 0.5, -102)
+Main.BackgroundColor3 = DARK
+Main.BorderSizePixel = 0
+Main.Parent = GUI
 
--- IMAGE BACKGROUND
-local background = Instance.new("ImageLabel")
-background.Size = UDim2.fromScale(1, 1)
-background.BackgroundTransparency = 1
-background.Image = IMAGE_ID
-background.ImageTransparency = 0.75
-background.ScaleType = Enum.ScaleType.Crop
-background.Parent = main
-background.ZIndex = 1
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 12)
+Corner.Parent = Main
 
-local overlay = Instance.new("Frame")
-overlay.Size = UDim2.fromScale(1, 1)
-overlay.BackgroundColor3 = C.bg
-overlay.BackgroundTransparency = 0.12
-overlay.Parent = main
-overlay.ZIndex = 2
-corner(overlay, 13)
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = RED
+Stroke.Thickness = 2
+Stroke.Parent = Main
 
 -- HEADER
-local header = Instance.new("Frame")
-header.Size = UDim2.new(1, 0, 0, 65)
-header.BackgroundColor3 = C.panel
-header.BackgroundTransparency = 0.1
-header.Parent = main
-header.ZIndex = 3
-corner(header, 12)
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 48)
+Header.BackgroundColor3 = BLOOD
+Header.BorderSizePixel = 0
+Header.Parent = Main
 
-local title = makeText(header, "VANTAX", 23, C.cyan)
-title.Position = UDim2.fromOffset(14, 5)
-title.Size = UDim2.fromOffset(160, 29)
-title.TextXAlignment = Enum.TextXAlignment.Left
+local HeaderCorner = Instance.new("UICorner")
+HeaderCorner.CornerRadius = UDim.new(0, 12)
+HeaderCorner.Parent = Header
 
-local subtitle = makeText(header, "EXTREME PERFORMANCE / 2.0", 8, C.gray)
-subtitle.Position = UDim2.fromOffset(15, 35)
-subtitle.Size = UDim2.fromOffset(200, 16)
-subtitle.TextXAlignment = Enum.TextXAlignment.Left
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -55, 1, 0)
+Title.Position = UDim2.fromOffset(14, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "VantaX Hub"
+Title.TextColor3 = WHITE
+Title.TextSize = 22
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Header
 
-local minimize = Instance.new("TextButton")
-minimize.Size = UDim2.fromOffset(30, 30)
-minimize.Position = UDim2.new(1, -40, 0, 17)
-minimize.Text = "—"
-minimize.TextColor3 = C.cyan
-minimize.BackgroundColor3 = C.bg
-minimize.Parent = header
-minimize.ZIndex = 5
-corner(minimize, 7)
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(35, 35)
+Close.Position = UDim2.new(1, -42, 0, 6)
+Close.BackgroundColor3 = RED
+Close.Text = "X"
+Close.TextColor3 = WHITE
+Close.TextSize = 16
+Close.Font = Enum.Font.GothamBold
+Close.Parent = Header
 
-draggable(main, header)
+Instance.new("UICorner", Close).CornerRadius = UDim.new(0, 8)
 
--- FLOATING ICON
-local icon = Instance.new("ImageButton")
-icon.Size = UDim2.fromOffset(48, 48)
-icon.Position = UDim2.new(0, 15, 0.45, 0)
-icon.Image = IMAGE_ID
-icon.BackgroundColor3 = C.bg
-icon.ScaleType = Enum.ScaleType.Crop
-icon.Parent = gui
-corner(icon, 12)
-border(icon, C.cyan)
-draggable(icon, icon)
+-- SUBTITLE
+local Subtitle = Instance.new("TextLabel")
+Subtitle.Size = UDim2.new(1, -20, 0, 25)
+Subtitle.Position = UDim2.fromOffset(10, 55)
+Subtitle.BackgroundTransparency = 1
+Subtitle.Text = "BLOX FRUITS  |  PERFORMANCE"
+Subtitle.TextColor3 = Color3.fromRGB(220, 100, 110)
+Subtitle.TextSize = 11
+Subtitle.Font = Enum.Font.GothamBold
+Subtitle.Parent = Main
 
--- FPS COUNTER
-local fpsBox = Instance.new("TextLabel")
-fpsBox.Size = UDim2.fromOffset(105, 32)
-fpsBox.Position = UDim2.new(1, -115, 0, 15)
-fpsBox.BackgroundColor3 = C.bg
-fpsBox.Text = "FPS: --"
-fpsBox.TextColor3 = C.green
-fpsBox.TextSize = 13
-fpsBox.Font = Enum.Font.GothamBold
-fpsBox.Parent = gui
-corner(fpsBox, 8)
-border(fpsBox, C.green)
-draggable(fpsBox, fpsBox)
+-- FPS BUTTON
+local Boost = Instance.new("TextButton")
+Boost.Size = UDim2.new(1, -30, 0, 43)
+Boost.Position = UDim2.fromOffset(15, 92)
+Boost.BackgroundColor3 = RED
+Boost.Text = "FPS BOOST: OFF"
+Boost.TextColor3 = WHITE
+Boost.TextSize = 15
+Boost.Font = Enum.Font.GothamBold
+Boost.Parent = Main
 
-local frameCount = 0
-local lastTime = os.clock()
+Instance.new("UICorner", Boost).CornerRadius = UDim.new(0, 8)
 
-RunService.RenderStepped:Connect(function()
-    frameCount += 1
-    local now = os.clock()
+-- STATUS
+local Status = Instance.new("TextLabel")
+Status.Size = UDim2.new(1, -20, 0, 25)
+Status.Position = UDim2.fromOffset(10, 143)
+Status.BackgroundTransparency = 1
+Status.Text = "STATUS: STANDBY"
+Status.TextColor3 = Color3.fromRGB(180, 180, 180)
+Status.TextSize = 12
+Status.Font = Enum.Font.Gotham
+Status.Parent = Main
 
-    if now - lastTime >= 0.5 then
-        fpsBox.Text = "FPS: " ..
-            math.floor(frameCount / (now - lastTime))
-        frameCount = 0
-        lastTime = now
-    end
-end)
+local Footer = Instance.new("TextLabel")
+Footer.Size = UDim2.new(1, 0, 0, 20)
+Footer.Position = UDim2.fromOffset(0, 178)
+Footer.BackgroundTransparency = 1
+Footer.Text = "VANTAX HUB  •  BLOOD EDITION"
+Footer.TextColor3 = RED
+Footer.TextSize = 9
+Footer.Font = Enum.Font.GothamBold
+Footer.Parent = Main
 
--- SETTINGS
-local options = {
-    shadows = false,
-    particles = false,
-    textures = false,
-    materials = false,
-    water = false,
-    post = false,
-    terrain = false
-}
+-- SAVE ORIGINAL PROPERTIES
+local function Change(obj, property, value)
+    Optimized[obj] = Optimized[obj] or {}
 
-local saved = {}
-local originalQuality
-local originalShadow
-
-local function setProperty(obj, property, value)
-    if not obj then return end
-
-    if not saved[obj] then
-        saved[obj] = {}
-    end
-
-    if saved[obj][property] == nil then
-        local ok, old = pcall(function()
+    if Optimized[obj][property] == nil then
+        local ok, original = pcall(function()
             return obj[property]
         end)
-        if ok then
-            saved[obj][property] = old
-        end
+
+        if not ok then return end
+        Optimized[obj][property] = original
     end
 
     pcall(function()
@@ -235,304 +158,133 @@ local function setProperty(obj, property, value)
     end)
 end
 
-local function optimize(obj)
-    if options.shadows and obj:IsA("BasePart") then
-        setProperty(obj, "CastShadow", false)
-    end
+-- OPTIMIZATION
+local function Optimize(obj)
+    if not Enabled then return end
 
-    if options.materials and obj:IsA("BasePart") then
-        setProperty(obj, "Material", Enum.Material.SmoothPlastic)
-        setProperty(obj, "Reflectance", 0)
-    end
+    if obj:IsA("ParticleEmitter")
+    or obj:IsA("Trail")
+    or obj:IsA("Beam")
+    or obj:IsA("Fire")
+    or obj:IsA("Smoke")
+    or obj:IsA("Sparkles") then
+        Change(obj, "Enabled", false)
 
-    if options.textures then
-        if obj:IsA("Decal") or obj:IsA("Texture") then
-            setProperty(obj, "Transparency", 1)
-        end
-    end
+    elseif obj:IsA("PostEffect") then
+        Change(obj, "Enabled", false)
 
-    if options.particles then
-        if obj:IsA("ParticleEmitter")
-        or obj:IsA("Trail")
-        or obj:IsA("Beam")
-        or obj:IsA("Smoke")
-        or obj:IsA("Fire")
-        or obj:IsA("Sparkles") then
-            setProperty(obj, "Enabled", false)
-        end
-    end
+    elseif obj:IsA("Decal")
+    or obj:IsA("Texture") then
+        Change(obj, "Transparency", 1)
 
-    if options.post and obj:IsA("PostEffect") then
-        setProperty(obj, "Enabled", false)
-    end
-
-    if options.terrain and obj:IsA("Clouds") then
-        setProperty(obj, "Enabled", false)
+    elseif obj:IsA("BasePart") then
+        Change(obj, "CastShadow", false)
     end
 end
 
-local function apply()
-    if options.shadows then
-        setProperty(Lighting, "GlobalShadows", false)
-    end
-
-    if options.post then
-        setProperty(Lighting, "EnvironmentSpecularScale", 0)
-        setProperty(Lighting, "EnvironmentDiffuseScale", 0)
-    end
-
-    local terrain = workspace:FindFirstChildOfClass("Terrain")
-
-    if terrain and options.water then
-        setProperty(terrain, "WaterWaveSize", 0)
-        setProperty(terrain, "WaterWaveSpeed", 0)
-        setProperty(terrain, "WaterReflectance", 0)
-    end
-
-    if terrain and options.terrain then
-        setProperty(terrain, "Decoration", false)
-    end
-
-    for _, obj in ipairs(workspace:GetDescendants()) do
-        optimize(obj)
-    end
-
-    for _, obj in ipairs(Lighting:GetDescendants()) do
-        optimize(obj)
-    end
-
-    pcall(function()
-        if originalQuality == nil then
-            originalQuality = settings().Rendering.QualityLevel
-        end
-        settings().Rendering.QualityLevel = 1
-    end)
-end
-
--- AUTO OPTIMIZE NEW OBJECTS
-workspace.DescendantAdded:Connect(function(obj)
-    task.defer(function()
-        optimize(obj)
-    end)
-end)
-
-Lighting.DescendantAdded:Connect(function(obj)
-    task.defer(function()
-        optimize(obj)
-    end)
-end)
-
--- RESTORE
-local function restore()
-    for obj, properties in pairs(saved) do
-        if obj and obj.Parent then
-            for property, value in pairs(properties) do
+local function Restore()
+    for obj, properties in pairs(Optimized) do
+        if obj.Parent then
+            for property, original in pairs(properties) do
                 pcall(function()
-                    obj[property] = value
+                    obj[property] = original
                 end)
             end
         end
     end
 
-    saved = {}
-
-    if originalQuality ~= nil then
-        pcall(function()
-            settings().Rendering.QualityLevel = originalQuality
-        end)
-        originalQuality = nil
-    end
-
-    for key in pairs(options) do
-        options[key] = false
-    end
-
-    if originalShadow ~= nil then
-        pcall(function()
-            Lighting.GlobalShadows = originalShadow
-        end)
-    end
+    table.clear(Optimized)
 end
 
--- SCROLL MENU
-local scroll = Instance.new("ScrollingFrame")
-scroll.Position = UDim2.fromOffset(11, 74)
-scroll.Size = UDim2.new(1, -22, 1, -119)
-scroll.BackgroundTransparency = 1
-scroll.BorderSizePixel = 0
-scroll.ScrollBarThickness = 3
-scroll.ScrollBarImageColor3 = C.cyan
-scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-scroll.Parent = main
-scroll.ZIndex = 4
+local function Activate()
+    Enabled = true
 
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 7)
-layout.Parent = scroll
+    Lighting.GlobalShadows = false
+    Lighting.FogEnd = 100000
+    Lighting.EnvironmentDiffuseScale = 0
+    Lighting.EnvironmentSpecularScale = 0
 
-local controls = {}
-
-local function makeButton(name, description, callback)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -4, 0, 42)
-    b.BackgroundColor3 = C.panel
-    b.Text = ""
-    b.AutoButtonColor = false
-    b.Parent = scroll
-    b.ZIndex = 5
-    corner(b, 8)
-    border(b, C.gray)
-
-    local t = makeText(b, name, 11, C.white)
-    t.Position = UDim2.fromOffset(10, 4)
-    t.Size = UDim2.new(0.75, 0, 0, 17)
-    t.TextXAlignment = Enum.TextXAlignment.Left
-
-    local d = makeText(b, description, 8, C.gray)
-    d.Position = UDim2.fromOffset(10, 22)
-    d.Size = UDim2.new(0.8, 0, 0, 13)
-    d.TextXAlignment = Enum.TextXAlignment.Left
-
-    local state = makeText(b, "OFF", 10, C.gray)
-    state.Position = UDim2.new(1, -45, 0, 12)
-    state.Size = UDim2.fromOffset(35, 18)
-
-    local enabled = false
-
-    local control = {}
-
-    function control.update(value, silent)
-        enabled = value
-        state.Text = enabled and "ON" or "OFF"
-        state.TextColor3 = enabled and C.green or C.gray
-        b.BackgroundColor3 = enabled
-            and Color3.fromRGB(17, 39, 48)
-            or C.panel
-
-        if not silent then callback(enabled) end
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        Optimize(obj)
     end
 
-    b.MouseButton1Click:Connect(function()
-        control.update(not enabled)
-    end)
-
-    return control
+    Status.Text = "STATUS: OPTIMIZED"
+    Status.TextColor3 = Color3.fromRGB(255, 65, 75)
+    Boost.Text = "FPS BOOST: ON"
+    Boost.BackgroundColor3 = Color3.fromRGB(100, 0, 12)
 end
 
-local function setAll(value)
-    for key in pairs(options) do
-        options[key] = value
+local function Deactivate()
+    Enabled = false
+    Restore()
+
+    Status.Text = "STATUS: DISABLED"
+    Status.TextColor3 = Color3.fromRGB(180, 180, 180)
+    Boost.Text = "FPS BOOST: OFF"
+    Boost.BackgroundColor3 = RED
+end
+
+Workspace.DescendantAdded:Connect(function(obj)
+    if Enabled then
+        task.defer(Optimize, obj)
     end
-    if value then
-        apply()
+end)
+
+-- BUTTON
+Boost.MouseButton1Click:Connect(function()
+    if Enabled then
+        Deactivate()
     else
-        restore()
-    end
-
-    for key, control in pairs(controls) do
-        if key ~= "ultra" then
-            control.update(value, true)
-        end
-    end
-    controls.ultra.update(value, true)
-end
-
-controls.ultra = makeButton(
-    "ULTRA LOW GRAPHICS",
-    "Ativar todas as otimizações",
-    function(v)
-        setAll(v)
-    end
-)
-
-controls.shadows = makeButton(
-    "NO SHADOWS", "Desativar sombras",
-    function(v)
-        if v and originalShadow == nil then
-            originalShadow = Lighting.GlobalShadows
-        end
-        options.shadows = v
-        apply()
-    end
-)
-
-controls.particles = makeButton(
-    "NO PARTICLES", "Remover partículas e efeitos",
-    function(v)
-        options.particles = v
-        apply()
-    end
-)
-
-controls.textures = makeButton(
-    "NO TEXTURES", "Ocultar decals e texturas",
-    function(v)
-        options.textures = v
-        apply()
-    end
-)
-
-controls.materials = makeButton(
-    "LOW MATERIALS", "Materiais simplificados",
-    function(v)
-        options.materials = v
-        apply()
-    end
-)
-
-controls.water = makeButton(
-    "LOW WATER", "Reduzir efeitos da água",
-    function(v)
-        options.water = v
-        apply()
-    end
-)
-
-controls.post = makeButton(
-    "NO POST EFFECTS", "Reduzir efeitos de iluminação",
-    function(v)
-        options.post = v
-        apply()
-    end
-)
-
-controls.terrain = makeButton(
-    "LOW TERRAIN", "Desativar decoração e nuvens",
-    function(v)
-        options.terrain = v
-        apply()
-    end
-)
-
-local reset = Instance.new("TextButton")
-reset.Size = UDim2.new(1, -4, 0, 38)
-reset.BackgroundColor3 = Color3.fromRGB(48, 20, 34)
-reset.Text = "RESTORE ORIGINAL GRAPHICS"
-reset.TextColor3 = Color3.fromRGB(255, 90, 110)
-reset.Font = Enum.Font.GothamBold
-reset.TextSize = 10
-reset.Parent = scroll
-reset.ZIndex = 5
-corner(reset, 8)
-
-reset.MouseButton1Click:Connect(function()
-    restore()
-    for _, control in pairs(controls) do
-        control.update(false, true)
+        Activate()
     end
 end)
 
-local footer = makeText(main, "VANTAX SYSTEM • DELTA EDITION", 8, C.gray)
-footer.Position = UDim2.new(0, 0, 1, -27)
-footer.Size = UDim2.new(1, 0, 0, 17)
-footer.ZIndex = 5
-
-minimize.MouseButton1Click:Connect(function()
-    main.Visible = false
+-- CLOSE
+Close.MouseButton1Click:Connect(function()
+    GUI:Destroy()
 end)
 
-icon.MouseButton1Click:Connect(function()
-    main.Visible = not main.Visible
+-- DRAG MOBILE + PC
+local Dragging = false
+local DragInput
+local DragStart
+local StartPosition
+
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+
+        Dragging = true
+        DragStart = input.Position
+        StartPosition = Main.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                Dragging = false
+            end
+        end)
+    end
 end)
 
-print("[VANTAX 2.0] Loaded successfully")
+UIS.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch then
+        DragInput = input
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if Dragging and input == DragInput then
+        local Delta = input.Position - DragStart
+
+        Main.Position = UDim2.new(
+            StartPosition.X.Scale,
+            StartPosition.X.Offset + Delta.X,
+            StartPosition.Y.Scale,
+            StartPosition.Y.Offset + Delta.Y
+        )
+    end
+end)
+
+print("[VantaX Hub] Loaded successfully!")
+print("[VantaX Hub] Blood Edition | FPS:", FPS)
