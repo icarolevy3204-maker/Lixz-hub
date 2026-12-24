@@ -1,204 +1,297 @@
 
 --[[
-    VantaX | Blox Fruits FPS Optimizer
-    Executor: Delta (Android)
-    Version: 1.0
+    VANTAX 2.0 | EXTREME FPS
+    Blox Fruits | Delta Android
 ]]
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
-local CoreGui = game:GetService("CoreGui")
 local Player = Players.LocalPlayer
 
--- GUI
+local IMAGE_ID = "rbxassetid://1089519334891512389"
+
+local C = {
+    bg = Color3.fromRGB(9, 11, 21),
+    panel = Color3.fromRGB(18, 22, 37),
+    cyan = Color3.fromRGB(0, 220, 255),
+    purple = Color3.fromRGB(130, 75, 255),
+    white = Color3.fromRGB(240, 245, 255),
+    gray = Color3.fromRGB(130, 140, 160),
+    green = Color3.fromRGB(50, 240, 150)
+}
+
+-- CLEANUP
+local guiParent = game:GetService("CoreGui")
+pcall(function()
+    guiParent = gethui()
+end)
+
+pcall(function()
+    local old = guiParent:FindFirstChild("VantaX")
+    if old then old:Destroy() end
+end)
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "VantaX"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = guiParent
 
-local parent = CoreGui
-pcall(function()
-    if gethui then
-        parent = gethui()
-    end
-end)
-gui.Parent = parent
-
--- COLORS
-local C = {
-    bg = Color3.fromRGB(12, 14, 23),
-    panel = Color3.fromRGB(19, 23, 36),
-    cyan = Color3.fromRGB(0, 220, 255),
-    purple = Color3.fromRGB(135, 80, 255),
-    white = Color3.fromRGB(235, 240, 255),
-    gray = Color3.fromRGB(115, 125, 150),
-    green = Color3.fromRGB(50, 240, 155)
-}
-
+-- HELPERS
 local function corner(obj, radius)
-    local u = Instance.new("UICorner")
-    u.CornerRadius = UDim.new(0, radius)
-    u.Parent = obj
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius)
+    c.Parent = obj
 end
 
-local function stroke(obj, color)
+local function border(obj, color)
     local s = Instance.new("UIStroke")
     s.Color = color
     s.Thickness = 1
-    s.Transparency = 0.3
+    s.Transparency = 0.25
     s.Parent = obj
 end
 
-local function label(parent, text, size, color)
-    local l = Instance.new("TextLabel")
-    l.BackgroundTransparency = 1
-    l.Text = text
-    l.TextSize = size
-    l.TextColor3 = color
-    l.Font = Enum.Font.GothamMedium
-    l.Parent = parent
-    return l
+local function makeText(parent, value, size, color)
+    local t = Instance.new("TextLabel")
+    t.BackgroundTransparency = 1
+    t.Text = value
+    t.TextSize = size
+    t.TextColor3 = color
+    t.Font = Enum.Font.GothamBold
+    t.Parent = parent
+    return t
 end
 
--- MAIN WINDOW
-local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(275, 340)
-main.Position = UDim2.new(0.5, -137, 0.5, -170)
-main.BackgroundColor3 = C.bg
-main.Parent = gui
-main.Active = true
-main.Draggable = true
-corner(main, 12)
-stroke(main, C.cyan)
+local function draggable(frame, handle)
+    local dragging = false
+    local startPos, startInput
 
--- HEADER
-local header = Instance.new("Frame")
-header.Size = UDim2.new(1, 0, 0, 62)
-header.BackgroundColor3 = C.panel
-header.Parent = main
-corner(header, 12)
-
-local title = label(header, "VANTAX", 21, C.cyan)
-title.Position = UDim2.fromOffset(15, 7)
-title.Size = UDim2.fromOffset(130, 27)
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Font = Enum.Font.GothamBold
-
-local subtitle = label(header, "PERFORMANCE SYSTEM", 9, C.gray)
-subtitle.Position = UDim2.fromOffset(16, 34)
-subtitle.Size = UDim2.fromOffset(160, 15)
-subtitle.TextXAlignment = Enum.TextXAlignment.Left
-
-local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(27, 27)
-close.Position = UDim2.new(1, -37, 0, 17)
-close.Text = "—"
-close.TextColor3 = C.cyan
-close.TextSize = 17
-close.BackgroundColor3 = C.bg
-close.Parent = header
-corner(close, 7)
-
--- FPS COUNTER
-local fpsBox = Instance.new("TextLabel")
-fpsBox.Size = UDim2.fromOffset(115, 34)
-fpsBox.Position = UDim2.new(1, -125, 0, 12)
-fpsBox.BackgroundColor3 = C.bg
-fpsBox.TextColor3 = C.green
-fpsBox.TextSize = 13
-fpsBox.Font = Enum.Font.GothamBold
-fpsBox.Text = "FPS: --"
-fpsBox.Parent = gui
-corner(fpsBox, 8)
-stroke(fpsBox, C.green)
-fpsBox.Active = true
-fpsBox.Draggable = true
-
-local frames = 0
-local last = os.clock()
-
-RunService.RenderStepped:Connect(function()
-    frames += 1
-    local now = os.clock()
-    if now - last >= 0.5 then
-        local fps = math.floor(frames / (now - last))
-        fpsBox.Text = "FPS: " .. fps
-        frames = 0
-        last = now
-    end
-end)
-
--- ORIGINAL SETTINGS STORAGE
-local originals = {}
-
-local function save(obj, prop)
-    originals[obj] = originals[obj] or {}
-    if originals[obj][prop] == nil then
-        local ok, value = pcall(function()
-            return obj[prop]
-        end)
-        if ok then
-            originals[obj][prop] = value
+    handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch
+        or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            startInput = input.Position
+            startPos = frame.Position
         end
-    end
-end
+    end)
 
-local function change(obj, prop, value)
-    save(obj, prop)
-    pcall(function()
-        obj[prop] = value
+    UIS.InputChanged:Connect(function(input)
+        if dragging and (
+            input.UserInputType == Enum.UserInputType.Touch
+            or input.UserInputType == Enum.UserInputType.MouseMovement
+        ) then
+            local delta = input.Position - startInput
+            frame.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch
+        or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
     end)
 end
 
+-- MAIN PANEL
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(285, 430)
+main.Position = UDim2.new(0.5, -142, 0.5, -215)
+main.BackgroundColor3 = C.bg
+main.ClipsDescendants = true
+main.Parent = gui
+corner(main, 13)
+border(main, C.cyan)
+
+-- IMAGE BACKGROUND
+local background = Instance.new("ImageLabel")
+background.Size = UDim2.fromScale(1, 1)
+background.BackgroundTransparency = 1
+background.Image = IMAGE_ID
+background.ImageTransparency = 0.75
+background.ScaleType = Enum.ScaleType.Crop
+background.Parent = main
+background.ZIndex = 1
+
+local overlay = Instance.new("Frame")
+overlay.Size = UDim2.fromScale(1, 1)
+overlay.BackgroundColor3 = C.bg
+overlay.BackgroundTransparency = 0.12
+overlay.Parent = main
+overlay.ZIndex = 2
+corner(overlay, 13)
+
+-- HEADER
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 65)
+header.BackgroundColor3 = C.panel
+header.BackgroundTransparency = 0.1
+header.Parent = main
+header.ZIndex = 3
+corner(header, 12)
+
+local title = makeText(header, "VANTAX", 23, C.cyan)
+title.Position = UDim2.fromOffset(14, 5)
+title.Size = UDim2.fromOffset(160, 29)
+title.TextXAlignment = Enum.TextXAlignment.Left
+
+local subtitle = makeText(header, "EXTREME PERFORMANCE / 2.0", 8, C.gray)
+subtitle.Position = UDim2.fromOffset(15, 35)
+subtitle.Size = UDim2.fromOffset(200, 16)
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local minimize = Instance.new("TextButton")
+minimize.Size = UDim2.fromOffset(30, 30)
+minimize.Position = UDim2.new(1, -40, 0, 17)
+minimize.Text = "—"
+minimize.TextColor3 = C.cyan
+minimize.BackgroundColor3 = C.bg
+minimize.Parent = header
+minimize.ZIndex = 5
+corner(minimize, 7)
+
+draggable(main, header)
+
+-- FLOATING ICON
+local icon = Instance.new("ImageButton")
+icon.Size = UDim2.fromOffset(48, 48)
+icon.Position = UDim2.new(0, 15, 0.45, 0)
+icon.Image = IMAGE_ID
+icon.BackgroundColor3 = C.bg
+icon.ScaleType = Enum.ScaleType.Crop
+icon.Parent = gui
+corner(icon, 12)
+border(icon, C.cyan)
+draggable(icon, icon)
+
+-- FPS COUNTER
+local fpsBox = Instance.new("TextLabel")
+fpsBox.Size = UDim2.fromOffset(105, 32)
+fpsBox.Position = UDim2.new(1, -115, 0, 15)
+fpsBox.BackgroundColor3 = C.bg
+fpsBox.Text = "FPS: --"
+fpsBox.TextColor3 = C.green
+fpsBox.TextSize = 13
+fpsBox.Font = Enum.Font.GothamBold
+fpsBox.Parent = gui
+corner(fpsBox, 8)
+border(fpsBox, C.green)
+draggable(fpsBox, fpsBox)
+
+local frameCount = 0
+local lastTime = os.clock()
+
+RunService.RenderStepped:Connect(function()
+    frameCount += 1
+    local now = os.clock()
+
+    if now - lastTime >= 0.5 then
+        fpsBox.Text = "FPS: " ..
+            math.floor(frameCount / (now - lastTime))
+        frameCount = 0
+        lastTime = now
+    end
+end)
+
+-- SETTINGS
 local options = {
     shadows = false,
     particles = false,
+    textures = false,
     materials = false,
     water = false,
     post = false,
-    boost = false
+    terrain = false
 }
 
--- OPTIMIZATION ENGINE
-local function optimize(obj)
-    if options.shadows or options.boost then
-        if obj:IsA("BasePart") then
-            change(obj, "CastShadow", false)
+local saved = {}
+local originalQuality
+local originalShadow
+
+local function setProperty(obj, property, value)
+    if not obj then return end
+
+    if not saved[obj] then
+        saved[obj] = {}
+    end
+
+    if saved[obj][property] == nil then
+        local ok, old = pcall(function()
+            return obj[property]
+        end)
+        if ok then
+            saved[obj][property] = old
         end
     end
 
-    if options.particles or options.boost then
+    pcall(function()
+        obj[property] = value
+    end)
+end
+
+local function optimize(obj)
+    if options.shadows and obj:IsA("BasePart") then
+        setProperty(obj, "CastShadow", false)
+    end
+
+    if options.materials and obj:IsA("BasePart") then
+        setProperty(obj, "Material", Enum.Material.SmoothPlastic)
+        setProperty(obj, "Reflectance", 0)
+    end
+
+    if options.textures then
+        if obj:IsA("Decal") or obj:IsA("Texture") then
+            setProperty(obj, "Transparency", 1)
+        end
+    end
+
+    if options.particles then
         if obj:IsA("ParticleEmitter")
         or obj:IsA("Trail")
         or obj:IsA("Beam")
         or obj:IsA("Smoke")
         or obj:IsA("Fire")
         or obj:IsA("Sparkles") then
-            change(obj, "Enabled", false)
+            setProperty(obj, "Enabled", false)
         end
     end
 
-    if options.materials or options.boost then
-        if obj:IsA("BasePart") then
-            change(obj, "Material", Enum.Material.SmoothPlastic)
-            change(obj, "Reflectance", 0)
-        end
+    if options.post and obj:IsA("PostEffect") then
+        setProperty(obj, "Enabled", false)
     end
 
-    if options.post or options.boost then
-        if obj:IsA("PostEffect") then
-            change(obj, "Enabled", false)
-        end
+    if options.terrain and obj:IsA("Clouds") then
+        setProperty(obj, "Enabled", false)
     end
 end
 
 local function apply()
-    pcall(function()
-        Lighting.GlobalShadows =
-            not (options.shadows or options.boost)
-    end)
+    if options.shadows then
+        setProperty(Lighting, "GlobalShadows", false)
+    end
+
+    if options.post then
+        setProperty(Lighting, "EnvironmentSpecularScale", 0)
+        setProperty(Lighting, "EnvironmentDiffuseScale", 0)
+    end
+
+    local terrain = workspace:FindFirstChildOfClass("Terrain")
+
+    if terrain and options.water then
+        setProperty(terrain, "WaterWaveSize", 0)
+        setProperty(terrain, "WaterWaveSpeed", 0)
+        setProperty(terrain, "WaterReflectance", 0)
+    end
+
+    if terrain and options.terrain then
+        setProperty(terrain, "Decoration", false)
+    end
 
     for _, obj in ipairs(workspace:GetDescendants()) do
         optimize(obj)
@@ -208,38 +301,15 @@ local function apply()
         optimize(obj)
     end
 
-    if options.water or options.boost then
-        local terrain = workspace:FindFirstChildOfClass("Terrain")
-        if terrain then
-            change(terrain, "WaterWaveSize", 0)
-            change(terrain, "WaterWaveSpeed", 0)
-            change(terrain, "WaterReflectance", 0)
-        end
-    end
-
     pcall(function()
+        if originalQuality == nil then
+            originalQuality = settings().Rendering.QualityLevel
+        end
         settings().Rendering.QualityLevel = 1
     end)
 end
 
-local function restore()
-    for obj, properties in pairs(originals) do
-        if obj and obj.Parent then
-            for prop, value in pairs(properties) do
-                pcall(function()
-                    obj[prop] = value
-                end)
-            end
-        end
-    end
-    originals = {}
-
-    pcall(function()
-        Lighting.GlobalShadows = true
-    end)
-end
-
--- AUTOMATIC OPTIMIZATION FOR NEW OBJECTS
+-- AUTO OPTIMIZE NEW OBJECTS
 workspace.DescendantAdded:Connect(function(obj)
     task.defer(function()
         optimize(obj)
@@ -252,118 +322,217 @@ Lighting.DescendantAdded:Connect(function(obj)
     end)
 end)
 
--- BUTTON CONTAINER
-local content = Instance.new("Frame")
-content.Position = UDim2.fromOffset(12, 72)
-content.Size = UDim2.new(1, -24, 1, -83)
-content.BackgroundTransparency = 1
-content.Parent = main
+-- RESTORE
+local function restore()
+    for obj, properties in pairs(saved) do
+        if obj and obj.Parent then
+            for property, value in pairs(properties) do
+                pcall(function()
+                    obj[property] = value
+                end)
+            end
+        end
+    end
+
+    saved = {}
+
+    if originalQuality ~= nil then
+        pcall(function()
+            settings().Rendering.QualityLevel = originalQuality
+        end)
+        originalQuality = nil
+    end
+
+    for key in pairs(options) do
+        options[key] = false
+    end
+
+    if originalShadow ~= nil then
+        pcall(function()
+            Lighting.GlobalShadows = originalShadow
+        end)
+    end
+end
+
+-- SCROLL MENU
+local scroll = Instance.new("ScrollingFrame")
+scroll.Position = UDim2.fromOffset(11, 74)
+scroll.Size = UDim2.new(1, -22, 1, -119)
+scroll.BackgroundTransparency = 1
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 3
+scroll.ScrollBarImageColor3 = C.cyan
+scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+scroll.Parent = main
+scroll.ZIndex = 4
 
 local layout = Instance.new("UIListLayout")
 layout.Padding = UDim.new(0, 7)
-layout.Parent = content
+layout.Parent = scroll
 
-local function createButton(name, description, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, 0, 0, 39)
-    button.BackgroundColor3 = C.panel
-    button.Text = ""
-    button.AutoButtonColor = false
-    button.Parent = content
-    corner(button, 7)
-    stroke(button, C.gray)
+local controls = {}
 
-    local text = label(button, name, 11, C.white)
-    text.Position = UDim2.fromOffset(10, 3)
-    text.Size = UDim2.new(0.65, 0, 0, 17)
-    text.TextXAlignment = Enum.TextXAlignment.Left
+local function makeButton(name, description, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -4, 0, 42)
+    b.BackgroundColor3 = C.panel
+    b.Text = ""
+    b.AutoButtonColor = false
+    b.Parent = scroll
+    b.ZIndex = 5
+    corner(b, 8)
+    border(b, C.gray)
 
-    local desc = label(button, description, 8, C.gray)
-    desc.Position = UDim2.fromOffset(10, 20)
-    desc.Size = UDim2.new(0.75, 0, 0, 13)
-    desc.TextXAlignment = Enum.TextXAlignment.Left
+    local t = makeText(b, name, 11, C.white)
+    t.Position = UDim2.fromOffset(10, 4)
+    t.Size = UDim2.new(0.75, 0, 0, 17)
+    t.TextXAlignment = Enum.TextXAlignment.Left
 
-    local state = label(button, "OFF", 10, C.gray)
-    state.Position = UDim2.new(1, -48, 0, 10)
-    state.Size = UDim2.fromOffset(38, 20)
+    local d = makeText(b, description, 8, C.gray)
+    d.Position = UDim2.fromOffset(10, 22)
+    d.Size = UDim2.new(0.8, 0, 0, 13)
+    d.TextXAlignment = Enum.TextXAlignment.Left
+
+    local state = makeText(b, "OFF", 10, C.gray)
+    state.Position = UDim2.new(1, -45, 0, 12)
+    state.Size = UDim2.fromOffset(35, 18)
 
     local enabled = false
 
-    button.MouseButton1Click:Connect(function()
-        enabled = not enabled
+    local control = {}
+
+    function control.update(value, silent)
+        enabled = value
         state.Text = enabled and "ON" or "OFF"
         state.TextColor3 = enabled and C.green or C.gray
-        stroke(button, enabled and C.cyan or C.gray)
-        callback(enabled)
+        b.BackgroundColor3 = enabled
+            and Color3.fromRGB(17, 39, 48)
+            or C.panel
+
+        if not silent then callback(enabled) end
+    end
+
+    b.MouseButton1Click:Connect(function()
+        control.update(not enabled)
     end)
 
-    return button
+    return control
 end
 
-createButton("FPS BOOST", "Otimização geral", function(v)
-    options.boost = v
-    if v then
-        options.shadows = true
-        options.particles = true
-        options.materials = true
-        options.water = true
-        options.post = true
+local function setAll(value)
+    for key in pairs(options) do
+        options[key] = value
     end
-    apply()
-end)
+    if value then
+        apply()
+    else
+        restore()
+    end
 
-createButton("ULTRA LOW", "Materiais e efeitos mínimos", function(v)
-    options.materials = v
-    options.post = v
-    apply()
-end)
+    for key, control in pairs(controls) do
+        if key ~= "ultra" then
+            control.update(value, true)
+        end
+    end
+    controls.ultra.update(value, true)
+end
 
-createButton("NO SHADOWS", "Desativar sombras", function(v)
-    options.shadows = v
-    apply()
-end)
+controls.ultra = makeButton(
+    "ULTRA LOW GRAPHICS",
+    "Ativar todas as otimizações",
+    function(v)
+        setAll(v)
+    end
+)
 
-createButton("NO PARTICLES", "Desativar partículas e trilhas", function(v)
-    options.particles = v
-    apply()
-end)
+controls.shadows = makeButton(
+    "NO SHADOWS", "Desativar sombras",
+    function(v)
+        if v and originalShadow == nil then
+            originalShadow = Lighting.GlobalShadows
+        end
+        options.shadows = v
+        apply()
+    end
+)
 
-createButton("LOW WATER", "Reduzir reflexos da água", function(v)
-    options.water = v
-    apply()
-end)
+controls.particles = makeButton(
+    "NO PARTICLES", "Remover partículas e efeitos",
+    function(v)
+        options.particles = v
+        apply()
+    end
+)
 
-createButton("RESTORE", "Restaurar propriedades salvas", function()
+controls.textures = makeButton(
+    "NO TEXTURES", "Ocultar decals e texturas",
+    function(v)
+        options.textures = v
+        apply()
+    end
+)
+
+controls.materials = makeButton(
+    "LOW MATERIALS", "Materiais simplificados",
+    function(v)
+        options.materials = v
+        apply()
+    end
+)
+
+controls.water = makeButton(
+    "LOW WATER", "Reduzir efeitos da água",
+    function(v)
+        options.water = v
+        apply()
+    end
+)
+
+controls.post = makeButton(
+    "NO POST EFFECTS", "Reduzir efeitos de iluminação",
+    function(v)
+        options.post = v
+        apply()
+    end
+)
+
+controls.terrain = makeButton(
+    "LOW TERRAIN", "Desativar decoração e nuvens",
+    function(v)
+        options.terrain = v
+        apply()
+    end
+)
+
+local reset = Instance.new("TextButton")
+reset.Size = UDim2.new(1, -4, 0, 38)
+reset.BackgroundColor3 = Color3.fromRGB(48, 20, 34)
+reset.Text = "RESTORE ORIGINAL GRAPHICS"
+reset.TextColor3 = Color3.fromRGB(255, 90, 110)
+reset.Font = Enum.Font.GothamBold
+reset.TextSize = 10
+reset.Parent = scroll
+reset.ZIndex = 5
+corner(reset, 8)
+
+reset.MouseButton1Click:Connect(function()
     restore()
-    options = {
-        shadows = false,
-        particles = false,
-        materials = false,
-        water = false,
-        post = false,
-        boost = false
-    }
+    for _, control in pairs(controls) do
+        control.update(false, true)
+    end
 end)
 
-close.MouseButton1Click:Connect(function()
+local footer = makeText(main, "VANTAX SYSTEM • DELTA EDITION", 8, C.gray)
+footer.Position = UDim2.new(0, 0, 1, -27)
+footer.Size = UDim2.new(1, 0, 0, 17)
+footer.ZIndex = 5
+
+minimize.MouseButton1Click:Connect(function()
     main.Visible = false
 end)
 
--- FLOATING REOPEN BUTTON
-local reopen = Instance.new("TextButton")
-reopen.Size = UDim2.fromOffset(45, 45)
-reopen.Position = UDim2.new(0, 15, 0.5, 0)
-reopen.BackgroundColor3 = C.bg
-reopen.Text = "V"
-reopen.TextColor3 = C.cyan
-reopen.TextSize = 22
-reopen.Font = Enum.Font.GothamBold
-reopen.Parent = gui
-corner(reopen, 12)
-stroke(reopen, C.cyan)
-
-reopen.MouseButton1Click:Connect(function()
+icon.MouseButton1Click:Connect(function()
     main.Visible = not main.Visible
 end)
 
-print("[VantaX] Performance System loaded.")
+print("[VANTAX 2.0] Loaded successfully")
