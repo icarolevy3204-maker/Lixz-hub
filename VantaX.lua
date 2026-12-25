@@ -36,7 +36,7 @@ local Theme = {
 
 local Window = Rayfield:CreateWindow({
     name = "VantaX Hub",
-    subtitle = "🎄 CHRISTMAS POTATO EDITION 🎄",
+    subtitle = "🎄 EXTREME POTATO • 60 FPS 🎄",
     theme = Theme,
     sidebarLayout = true,
 })
@@ -59,11 +59,13 @@ local enabled = {
 local controls = {}
 local originalQuality
 local originalWater = {}
+local originalTerrainColors = {}
 local originalEnvironment = {}
 local fpsConnection
 local fpsText
 local fpsCounterOn = true
 local fpsCap = 60
+local POTATO_COLOR = Color3.fromRGB(85, 85, 85)
 
 pcall(function() originalQuality = settings().Rendering.QualityLevel end)
 pcall(function()
@@ -74,13 +76,20 @@ pcall(function()
         Reflectance = t.WaterReflectance,
         Transparency = t.WaterTransparency,
         Decoration = t.Decoration,
+        WaterColor = t.WaterColor,
     }
+    for _, material in ipairs(Enum.Material:GetEnumItems()) do
+        pcall(function() originalTerrainColors[material] = t:GetMaterialColor(material) end)
+    end
 end)
 pcall(function()
     originalEnvironment = {
         Diffuse = Lighting.EnvironmentDiffuseScale,
         Specular = Lighting.EnvironmentSpecularScale,
         GlobalShadows = Lighting.GlobalShadows,
+        Ambient = Lighting.Ambient,
+        OutdoorAmbient = Lighting.OutdoorAmbient,
+        Brightness = Lighting.Brightness,
     }
 end)
 
@@ -94,8 +103,36 @@ local function rememberSet(obj, prop, value)
 end
 
 local function applyToObject(obj)
-    if enabled.shadows and obj:IsA("BasePart") then
-        rememberSet(obj, "CastShadow", false)
+    if obj:IsA("BasePart") then
+        if enabled.shadows then rememberSet(obj, "CastShadow", false) end
+        if enabled.materials then
+            rememberSet(obj, "Material", Enum.Material.Plastic)
+            rememberSet(obj, "Reflectance", 0)
+            rememberSet(obj, "Color", POTATO_COLOR)
+            rememberSet(obj, "CastShadow", false)
+        end
+    end
+    if enabled.post and (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then
+        rememberSet(obj, "Enabled", false)
+    end
+    if enabled.terrain and obj:IsA("Clouds") then rememberSet(obj, "Enabled", false) end
+    if enabled.terrain and obj:IsA("Atmosphere") then
+        rememberSet(obj, "Density", 0)
+        rememberSet(obj, "Haze", 0)
+        rememberSet(obj, "Glare", 0)
+    end
+    if enabled.terrain and obj:IsA("Sky") then
+        rememberSet(obj, "CelestialBodiesShown", false)
+        rememberSet(obj, "StarCount", 0)
+    end
+    if enabled.textures and obj:IsA("SurfaceAppearance") then
+        rememberSet(obj, "ColorMap", "")
+        rememberSet(obj, "MetalnessMap", "")
+        rememberSet(obj, "NormalMap", "")
+        rememberSet(obj, "RoughnessMap", "")
+    end
+    if enabled.textures and obj:IsA("SpecialMesh") then
+        rememberSet(obj, "TextureId", "")
     end
     if enabled.particles then
         if obj:IsA("ParticleEmitter") then
@@ -144,10 +181,26 @@ local function applyAll()
             t.WaterWaveSpeed = 0
             t.WaterReflectance = 0
             t.WaterTransparency = 1
+            t.WaterColor = POTATO_COLOR
+            for _, material in ipairs(Enum.Material:GetEnumItems()) do
+                pcall(function() t:SetMaterialColor(material, POTATO_COLOR) end)
+            end
         end)
     end
     if enabled.terrain then
-        pcall(function() Workspace.Terrain.Decoration = false end)
+        pcall(function()
+            Workspace.Terrain.Decoration = false
+            Workspace.Terrain.WaterWaveSize = 0
+            Workspace.Terrain.WaterWaveSpeed = 0
+        end)
+    end
+    if enabled.materials then
+        pcall(function()
+            Lighting.Ambient = POTATO_COLOR
+            Lighting.OutdoorAmbient = POTATO_COLOR
+            Lighting.Brightness = 0
+            Lighting.GlobalShadows = false
+        end)
     end
     if next(enabled) then
         local any = false
@@ -168,11 +221,17 @@ local function restoreGraphics()
     pcall(function()
         local t = Workspace.Terrain
         for prop, value in pairs(originalWater) do t[prop] = value end
+        for material, color in pairs(originalTerrainColors) do
+            pcall(function() t:SetMaterialColor(material, color) end)
+        end
     end)
     pcall(function()
         if originalEnvironment.GlobalShadows ~= nil then Lighting.GlobalShadows = originalEnvironment.GlobalShadows end
         if originalEnvironment.Diffuse ~= nil then Lighting.EnvironmentDiffuseScale = originalEnvironment.Diffuse end
         if originalEnvironment.Specular ~= nil then Lighting.EnvironmentSpecularScale = originalEnvironment.Specular end
+        if originalEnvironment.Ambient ~= nil then Lighting.Ambient = originalEnvironment.Ambient end
+        if originalEnvironment.OutdoorAmbient ~= nil then Lighting.OutdoorAmbient = originalEnvironment.OutdoorAmbient end
+        if originalEnvironment.Brightness ~= nil then Lighting.Brightness = originalEnvironment.Brightness end
     end)
 end
 
@@ -209,31 +268,17 @@ local function setAllPotato(value)
 end
 
 FPS:CreateSection({ name = "⚡ PERFORMANCE / BATATA" })
-FPS:CreateText({ name = "🎄 VantaX Christmas", text = "❄️ FPS no talo • gráficos no mínimo • Feliz Natal! 🎅" })
+FPS:CreateText({ name = "🎄 VantaX EXTREME POTATO", text = "SEM TEXTURA • CINZA • SEM SOMBRA • 60 FPS" })
 
 controls.master = FPS:CreateToggle({
     name = "ULTRA POTATO MODE",
-    description = "Ativa todas as otimizações e reduz a qualidade gráfica ao mínimo.",
+    description = "Ativa tudo: visual cinza chapado, sem texturas/detalhes e qualidade mínima.",
     flag = "VantaX_UltraPotato",
-    value = false,
+    value = true,
     callback = function(value) setAllPotato(value) end,
 })
 
-FPS:CreateSlider({
-    name = "FPS LIMIT",
-    description = "60 FPS é um alvo estável em telas de 60 Hz; aumente se seu aparelho suportar.",
-    flag = "VantaX_FPSCap",
-    range = {30, 240},
-    increment = 10,
-    value = 60,
-    suffix = " FPS",
-    callback = function(value)
-        fpsCap = value
-        if type(setfpscap) == "function" then
-            pcall(function() setfpscap(value) end)
-        end
-    end,
-})
+FPS:CreateText({ name = "FPS LOCK", text = "60 FPS • CAP FIXO (executor compatível)" })
 
 fpsText = FPS:CreateText({ name = "LIVE FPS", text = "FPS: calculando..." })
 local frameCount, lastTick = 0, os.clock()
@@ -263,16 +308,16 @@ Textures:CreateSection({ name = "🧱 MINECRAFT + BATATA" })
 Textures:CreateText({ name = "BLOCKY MODE", text = "Materiais simples, texturas escondidas e qualidade no mínimo. Não altera o formato dos personagens/mapas." })
 controls.textures = Textures:CreateToggle({
     name = "NO TEXTURES",
-    description = "Esconde decals, texturas e imagens de MeshParts.",
+    description = "Remove decals, texturas, mapas de superfície e imagens de malhas.",
     flag = "VantaX_NoTextures",
-    value = false,
+    value = true,
     callback = function(v) setFeature("textures", v) end,
 })
 controls.materials = Textures:CreateToggle({
     name = "LOW MATERIALS",
-    description = "Troca materiais por SmoothPlastic e remove reflexos.",
+    description = "Tudo vira plástico cinza uniforme, sem reflexo nem sombra.",
     flag = "VantaX_LowMaterials",
-    value = false,
+    value = true,
     callback = function(v) setFeature("materials", v) end,
 })
 
@@ -280,32 +325,32 @@ Effects:CreateSection({ name = "❄️ EFFECTS / LOW GRAPHICS" })
 controls.shadows = Effects:CreateToggle({
     name = "NO SHADOWS",
     flag = "VantaX_NoShadows",
-    value = false,
+    value = true,
     callback = function(v) setFeature("shadows", v) end,
 })
 controls.particles = Effects:CreateToggle({
     name = "NO PARTICLES",
     flag = "VantaX_NoParticles",
-    value = false,
+    value = true,
     callback = function(v) setFeature("particles", v) end,
 })
 controls.water = Effects:CreateToggle({
     name = "LOW WATER",
     flag = "VantaX_LowWater",
-    value = false,
+    value = true,
     callback = function(v) setFeature("water", v) end,
 })
 controls.post = Effects:CreateToggle({
     name = "NO POST EFFECTS",
     flag = "VantaX_NoPostEffects",
-    value = false,
+    value = true,
     callback = function(v) setFeature("post", v) end,
 })
 controls.terrain = Effects:CreateToggle({
     name = "LOW TERRAIN",
     description = "Desativa decoração do terreno e nuvens.",
     flag = "VantaX_LowTerrain",
-    value = false,
+    value = true,
     callback = function(v) setFeature("terrain", v) end,
 })
 
@@ -330,11 +375,16 @@ Settings:CreateButton({
     end,
 })
 
-if type(setfpscap) == "function" then pcall(function() setfpscap(fpsCap) end) end
+if type(setfpscap) == "function" then pcall(function() setfpscap(60) end) end
+fpsCap = 60
+
+-- Liga o perfil extremo automaticamente ao iniciar.
+setAllPotato(true)
+if type(setfpscap) == "function" then pcall(function() setfpscap(60) end) end
 
 Window:Notify({
     title = "VantaX Hub 🎄",
-    content = "Christmas Potato Edition carregada! Rayfield Gen2 estável.",
+    content = "Extreme Potato ativado • cap 60 FPS (se suportado pelo executor).",
     duration = 5,
 })
 
