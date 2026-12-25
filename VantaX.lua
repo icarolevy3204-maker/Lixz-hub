@@ -65,7 +65,7 @@ local fpsConnection
 local fpsText
 local fpsCounterOn = true
 local fpsCap = 60
-local POTATO_COLOR = Color3.fromRGB(85, 85, 85)
+local POTATO_COLOR = Color3.fromRGB(155, 155, 155)
 
 pcall(function() originalQuality = settings().Rendering.QualityLevel end)
 pcall(function()
@@ -194,14 +194,7 @@ local function applyAll()
             Workspace.Terrain.WaterWaveSpeed = 0
         end)
     end
-    if enabled.materials then
-        pcall(function()
-            Lighting.Ambient = POTATO_COLOR
-            Lighting.OutdoorAmbient = POTATO_COLOR
-            Lighting.Brightness = 0
-            Lighting.GlobalShadows = false
-        end)
-    end
+    -- Keep original brightness and ambient lighting so the world remains visible.
     if next(enabled) then
         local any = false
         for _, v in pairs(enabled) do if v then any = true break end end
@@ -268,17 +261,17 @@ local function setAllPotato(value)
 end
 
 FPS:CreateSection({ name = "⚡ PERFORMANCE / BATATA" })
-FPS:CreateText({ name = "🎄 VantaX EXTREME POTATO", text = "SEM TEXTURA • CINZA • SEM SOMBRA • 60 FPS" })
+FPS:CreateText({ name = "🎄 VantaX EXTREME POTATO", text = "SEM TEXTURA • CINZA CLARO • SEM SOMBRA • CAP 60 FPS" })
 
 controls.master = FPS:CreateToggle({
     name = "ULTRA POTATO MODE",
-    description = "Ativa tudo: visual cinza chapado, sem texturas/detalhes e qualidade mínima.",
+    description = "Ativa tudo: visual cinza claro e legível, sem texturas/detalhes e qualidade mínima.",
     flag = "VantaX_UltraPotato",
     value = true,
     callback = function(value) setAllPotato(value) end,
 })
 
-FPS:CreateText({ name = "FPS LOCK", text = "60 FPS • CAP FIXO (executor compatível)" })
+FPS:CreateText({ name = "FPS LOCK", text = "LIMITE: 60 FPS • não força FPS acima da capacidade do aparelho" })
 
 fpsText = FPS:CreateText({ name = "LIVE FPS", text = "FPS: calculando..." })
 local frameCount, lastTick = 0, os.clock()
@@ -315,7 +308,7 @@ controls.textures = Textures:CreateToggle({
 })
 controls.materials = Textures:CreateToggle({
     name = "LOW MATERIALS",
-    description = "Tudo vira plástico cinza uniforme, sem reflexo nem sombra.",
+    description = "Materiais cinza-claro uniformes, sem reflexo; iluminação original preservada.",
     flag = "VantaX_LowMaterials",
     value = true,
     callback = function(v) setFeature("materials", v) end,
@@ -371,7 +364,7 @@ Settings:CreateButton({
     name = "REAPPLY POTATO MODE",
     callback = function()
         setAllPotato(true)
-        Window:Notify({ title = "VantaX Hub", content = "Modo batata aplicado. FPS depende do aparelho!", duration = 4 })
+        Window:Notify({ title = "VantaX Hub", content = "Modo batata aplicado. O limite não garante 60 FPS; depende do aparelho/jogo!", duration = 4 })
     end,
 })
 
@@ -384,7 +377,7 @@ if type(setfpscap) == "function" then pcall(function() setfpscap(60) end) end
 
 Window:Notify({
     title = "VantaX Hub 🎄",
-    content = "Extreme Potato ativado • cap 60 FPS (se suportado pelo executor).",
+    content = "Gráficos simplificados • limite de 60 FPS solicitado (se suportado).",
     duration = 5,
 })
 
