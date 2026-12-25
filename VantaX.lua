@@ -1,71 +1,53 @@
 --[[
-    VANTAX HUB | BLOOD RED EDITION
-    Blox Fruits | Delta Android
-    Rayfield Gen2 UI
-    Original VantaX graphics options preserved
+    VantaX HUB - CHRISTMAS POTATO EDITION
+    Rayfield Gen2 stable | Mobile-friendly graphics optimizer
+    Notes: executor-dependent FPS cap; graphics changes are reversible while this script remains loaded.
 ]]
+
+local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
-local Player = Players.LocalPlayer
+local LocalPlayer = Players.LocalPlayer
 
---// FPS CAP (executor-dependent; does not guarantee the target FPS)
-local TARGET_FPS = 120
-if type(setfpscap) == "function" then
-    pcall(setfpscap, TARGET_FPS)
-end
-
---// Rayfield Gen2
-local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
-
-local BloodTheme = {
-    WindowColor = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 3, 7)),
-        ColorSequenceKeypoint.new(1, Color3.fromRGB(43, 4, 12)),
-    }),
-    ShadowColor = Color3.fromRGB(120, 0, 18),
-    SurfaceStroke = Color3.fromRGB(105, 18, 30),
-    ContentColor = Color3.fromRGB(245, 225, 228),
-    TitlingColor = Color3.fromRGB(255, 235, 238),
-    ActionColor = Color3.fromRGB(255, 65, 85),
-    TabColor = Color3.fromRGB(235, 190, 196),
-    TabBackground = ColorSequence.new(
-        Color3.fromRGB(105, 0, 18),
-        Color3.fromRGB(155, 5, 28)
-    ),
-    AccentColor = Color3.fromRGB(220, 12, 38),
-    AccentStroke = Color3.fromRGB(255, 65, 85),
+local Theme = {
+    WindowColor = ColorSequence.new(Color3.fromRGB(12, 10, 12), Color3.fromRGB(23, 8, 12)),
+    ShadowColor = Color3.fromRGB(110, 0, 18),
+    SurfaceStroke = Color3.fromRGB(95, 24, 34),
+    ContentColor = Color3.fromRGB(242, 232, 232),
+    TitlingColor = Color3.fromRGB(255, 235, 235),
+    ActionColor = Color3.fromRGB(255, 90, 105),
+    TabColor = Color3.fromRGB(235, 205, 208),
+    TabBackground = ColorSequence.new(Color3.fromRGB(65, 12, 22), Color3.fromRGB(35, 8, 14)),
+    AccentColor = Color3.fromRGB(235, 24, 48),
+    AccentStroke = Color3.fromRGB(255, 70, 85),
     AccentGlow = 0.35,
-    ElementGradient = ColorSequence.new(
-        Color3.fromRGB(48, 7, 14),
-        Color3.fromRGB(31, 4, 9)
-    ),
-    ElementStroke = Color3.fromRGB(115, 20, 34),
-    FieldBackground = Color3.fromRGB(35, 5, 11),
-    SliderBackground = Color3.fromRGB(75, 12, 23),
-    SliderProgress = ColorSequence.new(
-        Color3.fromRGB(175, 0, 27),
-        Color3.fromRGB(255, 45, 65)
-    ),
-    ToggleTrack = Color3.fromRGB(80, 15, 25),
-    ToggleKnobOff = Color3.fromRGB(190, 165, 170),
-    DropdownHighlight = Color3.fromRGB(130, 0, 22),
+    ElementGradient = ColorSequence.new(Color3.fromRGB(32, 20, 23), Color3.fromRGB(18, 13, 15)),
+    ElementStroke = Color3.fromRGB(88, 30, 40),
+    FieldBackground = Color3.fromRGB(20, 13, 16),
+    SliderBackground = Color3.fromRGB(48, 25, 30),
+    SliderProgress = ColorSequence.new(Color3.fromRGB(155, 0, 25), Color3.fromRGB(255, 48, 68)),
+    ToggleTrack = Color3.fromRGB(62, 34, 40),
+    ToggleKnobOff = Color3.fromRGB(190, 175, 178),
+    DropdownHighlight = Color3.fromRGB(110, 12, 30),
 }
 
 local Window = Rayfield:CreateWindow({
     name = "VantaX Hub",
-    subtitle = "BLOOD RED EDITION | BLOX FRUITS",
-    theme = BloodTheme,
+    subtitle = "🎄 CHRISTMAS POTATO EDITION 🎄",
+    theme = Theme,
     sidebarLayout = true,
 })
 
-local MainTab = Window:CreateTab({ name = "FPS & Graphics", icon = "gauge" })
-local InfoTab = Window:CreateTab({ name = "Information", icon = "info" })
+local FPS = Window:CreateTab({ name = "FPS Boost", icon = "zap" })
+local Textures = Window:CreateTab({ name = "Textures", icon = "blocks" })
+local Effects = Window:CreateTab({ name = "Effects", icon = "sparkles" })
+local Settings = Window:CreateTab({ name = "Settings", icon = "settings" })
 
---// Original option set
-local options = {
+local tracked = setmetatable({}, { __mode = "k" })
+local enabled = {
     shadows = false,
     particles = false,
     textures = false,
@@ -74,287 +56,294 @@ local options = {
     post = false,
     terrain = false,
 }
+local controls = {}
+local originalQuality
+local originalWater = {}
+local originalEnvironment = {}
+local fpsConnection
+local fpsText
+local fpsCounterOn = true
+local fpsCap = 60
 
-local saved = {}
-local originalQuality = nil
-local applying = false
+pcall(function() originalQuality = settings().Rendering.QualityLevel end)
+pcall(function()
+    local t = Workspace.Terrain
+    originalWater = {
+        WaveSize = t.WaterWaveSize,
+        WaveSpeed = t.WaterWaveSpeed,
+        Reflectance = t.WaterReflectance,
+        Transparency = t.WaterTransparency,
+        Decoration = t.Decoration,
+    }
+end)
+pcall(function()
+    originalEnvironment = {
+        Diffuse = Lighting.EnvironmentDiffuseScale,
+        Specular = Lighting.EnvironmentSpecularScale,
+        GlobalShadows = Lighting.GlobalShadows,
+    }
+end)
 
-local function saveAndSet(object, property, value)
-    if not object then return end
-    saved[object] = saved[object] or {}
-    if saved[object][property] == nil then
-        local ok, oldValue = pcall(function()
-            return object[property]
-        end)
-        if ok then
-            saved[object][property] = oldValue
-        else
-            return
+local function rememberSet(obj, prop, value)
+    if not obj then return end
+    local ok, old = pcall(function() return obj[prop] end)
+    if not ok then return end
+    tracked[obj] = tracked[obj] or {}
+    if tracked[obj][prop] == nil then tracked[obj][prop] = old end
+    pcall(function() obj[prop] = value end)
+end
+
+local function applyToObject(obj)
+    if enabled.shadows and obj:IsA("BasePart") then
+        rememberSet(obj, "CastShadow", false)
+    end
+    if enabled.particles then
+        if obj:IsA("ParticleEmitter") then
+            rememberSet(obj, "Enabled", false)
+            rememberSet(obj, "Rate", 0)
+        elseif obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+            rememberSet(obj, "Enabled", false)
         end
     end
+    if enabled.textures then
+        if obj:IsA("Decal") or obj:IsA("Texture") then
+            rememberSet(obj, "Transparency", 1)
+        elseif obj:IsA("MeshPart") then
+            rememberSet(obj, "TextureID", "")
+        end
+    end
+    if enabled.materials and obj:IsA("BasePart") then
+        rememberSet(obj, "Material", Enum.Material.SmoothPlastic)
+        rememberSet(obj, "Reflectance", 0)
+        if obj:IsA("MeshPart") then
+            rememberSet(obj, "RenderFidelity", Enum.RenderFidelity.Performance)
+        end
+    end
+    if enabled.post and obj:IsA("PostEffect") then
+        rememberSet(obj, "Enabled", false)
+    end
+    if enabled.terrain and obj:IsA("Clouds") then
+        rememberSet(obj, "Enabled", false)
+    end
+end
+
+local function applyAll()
+    for _, obj in ipairs(Workspace:GetDescendants()) do applyToObject(obj) end
+    for _, obj in ipairs(Lighting:GetDescendants()) do applyToObject(obj) end
+    if enabled.shadows then
+        pcall(function() Lighting.GlobalShadows = false end)
+    end
+    if enabled.post then
+        pcall(function() Lighting.EnvironmentDiffuseScale = 0 end)
+        pcall(function() Lighting.EnvironmentSpecularScale = 0 end)
+    end
+    if enabled.water then
+        pcall(function()
+            local t = Workspace.Terrain
+            t.WaterWaveSize = 0
+            t.WaterWaveSpeed = 0
+            t.WaterReflectance = 0
+            t.WaterTransparency = 1
+        end)
+    end
+    if enabled.terrain then
+        pcall(function() Workspace.Terrain.Decoration = false end)
+    end
+    if next(enabled) then
+        local any = false
+        for _, v in pairs(enabled) do if v then any = true break end end
+        if any then pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end) end
+    end
+end
+
+local function restoreGraphics()
+    for obj, props in pairs(tracked) do
+        if obj and obj.Parent then
+            for prop, value in pairs(props) do pcall(function() obj[prop] = value end) end
+        end
+    end
+    tracked = setmetatable({}, { __mode = "k" })
+    for key in pairs(enabled) do enabled[key] = false end
+    pcall(function() if originalQuality then settings().Rendering.QualityLevel = originalQuality end end)
     pcall(function()
-        object[property] = value
+        local t = Workspace.Terrain
+        for prop, value in pairs(originalWater) do t[prop] = value end
+    end)
+    pcall(function()
+        if originalEnvironment.GlobalShadows ~= nil then Lighting.GlobalShadows = originalEnvironment.GlobalShadows end
+        if originalEnvironment.Diffuse ~= nil then Lighting.EnvironmentDiffuseScale = originalEnvironment.Diffuse end
+        if originalEnvironment.Specular ~= nil then Lighting.EnvironmentSpecularScale = originalEnvironment.Specular end
     end)
 end
 
-local function restoreSaved()
-    for object, properties in pairs(saved) do
-        if object and object.Parent then
-            for property, oldValue in pairs(properties) do
-                pcall(function()
-                    object[property] = oldValue
-                end)
-            end
-        end
-    end
-    table.clear(saved)
+Workspace.DescendantAdded:Connect(function(obj)
+    task.defer(function()
+        if obj and obj.Parent then applyToObject(obj) end
+    end)
+end)
+Lighting.DescendantAdded:Connect(function(obj)
+    task.defer(function()
+        if obj and obj.Parent then applyToObject(obj) end
+    end)
+end)
 
-    if originalQuality ~= nil then
-        pcall(function()
-            settings().Rendering.QualityLevel = originalQuality
-        end)
-        originalQuality = nil
+local function setFeature(key, value)
+    local desired = {}
+    for name, state in pairs(enabled) do desired[name] = state end
+    desired[key] = value
+    -- Rebuild from the original snapshot so disabling one option does not
+    -- accidentally undo the other options that are still enabled.
+    restoreGraphics()
+    for name, state in pairs(desired) do enabled[name] = state end
+    local any = false
+    for _, state in pairs(enabled) do if state then any = true break end end
+    if any then applyAll() end
+end
+
+local function setAllPotato(value)
+    for key in pairs(enabled) do enabled[key] = value end
+    if value then applyAll() else restoreGraphics() end
+    for _, control in pairs(controls) do
+        if control and control.Set then pcall(function() control:Set(value, true) end) end
     end
 end
 
-local function optimizeObject(object)
-    if options.shadows and object:IsA("BasePart") then
-        saveAndSet(object, "CastShadow", false)
-    end
+FPS:CreateSection({ name = "⚡ PERFORMANCE / BATATA" })
+FPS:CreateText({ name = "🎄 VantaX Christmas", text = "❄️ FPS no talo • gráficos no mínimo • Feliz Natal! 🎅" })
 
-    if options.materials and object:IsA("BasePart") then
-        saveAndSet(object, "Material", Enum.Material.SmoothPlastic)
-        saveAndSet(object, "Reflectance", 0)
-    end
-
-    if options.textures and (object:IsA("Decal") or object:IsA("Texture")) then
-        saveAndSet(object, "Transparency", 1)
-    end
-
-    if options.particles and (
-        object:IsA("ParticleEmitter") or object:IsA("Trail") or
-        object:IsA("Beam") or object:IsA("Smoke") or
-        object:IsA("Fire") or object:IsA("Sparkles")
-    ) then
-        saveAndSet(object, "Enabled", false)
-    end
-
-    if options.post and object:IsA("PostEffect") then
-        saveAndSet(object, "Enabled", false)
-    end
-
-    if options.terrain and object:IsA("Clouds") then
-        saveAndSet(object, "Enabled", false)
-    end
-end
-
-local function applyOptions()
-    if applying then return end
-    applying = true
-
-    restoreSaved()
-
-    if options.shadows then
-        saveAndSet(Lighting, "GlobalShadows", false)
-    end
-
-    if options.post then
-        saveAndSet(Lighting, "EnvironmentSpecularScale", 0)
-        saveAndSet(Lighting, "EnvironmentDiffuseScale", 0)
-    end
-
-    local terrain = Workspace:FindFirstChildOfClass("Terrain")
-    if terrain and options.water then
-        saveAndSet(terrain, "WaterWaveSize", 0)
-        saveAndSet(terrain, "WaterWaveSpeed", 0)
-        saveAndSet(terrain, "WaterReflectance", 0)
-    end
-    if terrain and options.terrain then
-        saveAndSet(terrain, "Decoration", false)
-    end
-
-    for _, object in ipairs(Workspace:GetDescendants()) do
-        optimizeObject(object)
-    end
-    for _, object in ipairs(Lighting:GetDescendants()) do
-        optimizeObject(object)
-    end
-
-    local anyEnabled = false
-    for _, enabled in pairs(options) do
-        if enabled then
-            anyEnabled = true
-            break
-        end
-    end
-
-    if anyEnabled then
-        pcall(function()
-            if originalQuality == nil then
-                originalQuality = settings().Rendering.QualityLevel
-            end
-            settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
-        end)
-    end
-
-    applying = false
-end
-
-local function setAll(value)
-    for key in pairs(options) do
-        options[key] = value
-    end
-    applyOptions()
-end
-
---// Master switch and individual controls
-local toggleRefs = {}
-
-local function createGraphicsToggle(flag, title, description, key)
-    toggleRefs[key] = MainTab:CreateToggle({
-        name = title,
-        description = description,
-        flag = flag,
-        value = false,
-        callback = function(value)
-            options[key] = value
-            applyOptions()
-        end,
-    })
-end
-
-local master = MainTab:CreateToggle({
-    name = "ULTRA LOW GRAPHICS",
-    description = "Liga todas as otimizações de uma vez",
-    flag = "VantaX_UltraLow",
+controls.master = FPS:CreateToggle({
+    name = "ULTRA POTATO MODE",
+    description = "Ativa todas as otimizações e reduz a qualidade gráfica ao mínimo.",
+    flag = "VantaX_UltraPotato",
     value = false,
+    callback = function(value) setAllPotato(value) end,
+})
+
+FPS:CreateSlider({
+    name = "FPS LIMIT",
+    description = "60 FPS é um alvo estável em telas de 60 Hz; aumente se seu aparelho suportar.",
+    flag = "VantaX_FPSCap",
+    range = {30, 240},
+    increment = 10,
+    value = 60,
+    suffix = " FPS",
     callback = function(value)
-        setAll(value)
-        for key, control in pairs(toggleRefs) do
-            if control and control.Set then
-                pcall(function()
-                    control:Set(value, true)
-                end)
-            end
+        fpsCap = value
+        if type(setfpscap) == "function" then
+            pcall(function() setfpscap(value) end)
         end
     end,
 })
 
-createGraphicsToggle("VantaX_NoShadows", "NO SHADOWS", "Desativar sombras", "shadows")
-createGraphicsToggle("VantaX_NoParticles", "NO PARTICLES", "Desativar partículas, trails, beams e efeitos", "particles")
-createGraphicsToggle("VantaX_NoTextures", "NO TEXTURES", "Ocultar decals e texturas", "textures")
-createGraphicsToggle("VantaX_LowMaterials", "LOW MATERIALS", "Usar SmoothPlastic e remover reflexos", "materials")
-createGraphicsToggle("VantaX_LowWater", "LOW WATER", "Reduzir ondas e reflexos da água", "water")
-createGraphicsToggle("VantaX_NoPostEffects", "NO POST EFFECTS", "Desativar efeitos pós-processamento", "post")
-createGraphicsToggle("VantaX_LowTerrain", "LOW TERRAIN", "Desativar decoração do terreno e nuvens", "terrain")
-
-MainTab:CreateButton({
-    name = "RESTORE ORIGINAL GRAPHICS",
-    description = "Restaura as propriedades gráficas salvas",
-    callback = function()
-        for key in pairs(options) do
-            options[key] = false
-        end
-        restoreSaved()
-        if master and master.Set then
-            pcall(function() master:Set(false, true) end)
-        end
-        for _, control in pairs(toggleRefs) do
-            if control and control.Set then
-                pcall(function() control:Set(false, true) end)
-            end
-        end
-        Rayfield:Notify({
-            title = "VantaX Hub",
-            content = "Gráficos originais restaurados.",
-            duration = 4,
-        })
-    end,
-})
-
---// Apply selected options to objects created later
-Workspace.DescendantAdded:Connect(function(object)
-    if not applying then
-        task.defer(function()
-            if not applying then optimizeObject(object) end
-        end)
-    end
-end)
-Lighting.DescendantAdded:Connect(function(object)
-    if not applying then
-        task.defer(function()
-            if not applying then optimizeObject(object) end
-        end)
-    end
-end)
-
---// Live FPS readout (custom Rayfield Gen2 text control)
-local fpsControl = InfoTab:CreateCustom({
-    name = "FPS Counter",
-    value = "Measuring...",
-    flag = "VantaX_FPSCounter",
-    height = 42,
-    render = function(frame)
-        local label = Instance.new("TextLabel")
-        label.Name = "FPSValue"
-        label.Size = UDim2.fromScale(1, 1)
-        label.BackgroundTransparency = 1
-        label.Font = Enum.Font.GothamBold
-        label.TextSize = 16
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Parent = frame
-        return function()
-            if label then label:Destroy() end
-        end
-    end,
-    update = function(frame, value, theme)
-        local label = frame:FindFirstChild("FPSValue")
-        if label then
-            label.Text = "FPS: " .. tostring(value)
-            label.TextColor3 = theme.TitlingColor
-        end
-    end,
-})
-
-InfoTab:CreateText({
-    name = "VantaX Hub",
-    text = "Blood Red Edition\nBlox Fruits graphics optimizer\n\nFPS cap request: " .. tostring(TARGET_FPS) .. " (executor/device dependent).",
-})
-
-local frames = 0
-local lastSample = os.clock()
-local fpsConnection = RunService.RenderStepped:Connect(function()
-    frames += 1
+fpsText = FPS:CreateText({ name = "LIVE FPS", text = "FPS: calculando..." })
+local frameCount, lastTick = 0, os.clock()
+fpsConnection = RunService.RenderStepped:Connect(function()
+    if not fpsCounterOn then return end
+    frameCount += 1
     local now = os.clock()
-    if now - lastSample >= 1 then
-        local fps = math.floor(frames / (now - lastSample))
-        frames = 0
-        lastSample = now
-        if fpsControl and fpsControl.Set then
-            pcall(function()
-                fpsControl:Set(tostring(fps), true)
-            end)
-        end
+    if now - lastTick >= 1 then
+        local current = math.floor(frameCount / (now - lastTick) + 0.5)
+        frameCount, lastTick = 0, now
+        if fpsText then pcall(function() fpsText:Set("FPS: " .. current .. "  |  CAP: " .. fpsCap) end) end
     end
 end)
 
---// Restore changes if the UI is unloaded (where supported)
-local oldUnload = Window.Unload
-if type(oldUnload) == "function" then
-    -- The library owns its unload lifecycle; restore through a guarded heartbeat check.
-    task.spawn(function()
-        while Window and not Window.unloaded do
-            task.wait(1)
-        end
-        restoreSaved()
-        if fpsConnection then fpsConnection:Disconnect() end
-    end)
-end
+FPS:CreateToggle({
+    name = "FPS COUNTER",
+    description = "Mostra a taxa de quadros atual no painel.",
+    flag = "VantaX_FPSCounter",
+    value = true,
+    callback = function(value)
+        fpsCounterOn = value
+        if fpsText then pcall(function() fpsText:Set(value and "FPS: aguardando..." or "FPS counter pausado") end) end
+    end,
+})
 
-Rayfield:Notify({
-    title = "VantaX Hub",
-    content = "Blood Red Edition carregada.",
+Textures:CreateSection({ name = "🧱 MINECRAFT + BATATA" })
+Textures:CreateText({ name = "BLOCKY MODE", text = "Materiais simples, texturas escondidas e qualidade no mínimo. Não altera o formato dos personagens/mapas." })
+controls.textures = Textures:CreateToggle({
+    name = "NO TEXTURES",
+    description = "Esconde decals, texturas e imagens de MeshParts.",
+    flag = "VantaX_NoTextures",
+    value = false,
+    callback = function(v) setFeature("textures", v) end,
+})
+controls.materials = Textures:CreateToggle({
+    name = "LOW MATERIALS",
+    description = "Troca materiais por SmoothPlastic e remove reflexos.",
+    flag = "VantaX_LowMaterials",
+    value = false,
+    callback = function(v) setFeature("materials", v) end,
+})
+
+Effects:CreateSection({ name = "❄️ EFFECTS / LOW GRAPHICS" })
+controls.shadows = Effects:CreateToggle({
+    name = "NO SHADOWS",
+    flag = "VantaX_NoShadows",
+    value = false,
+    callback = function(v) setFeature("shadows", v) end,
+})
+controls.particles = Effects:CreateToggle({
+    name = "NO PARTICLES",
+    flag = "VantaX_NoParticles",
+    value = false,
+    callback = function(v) setFeature("particles", v) end,
+})
+controls.water = Effects:CreateToggle({
+    name = "LOW WATER",
+    flag = "VantaX_LowWater",
+    value = false,
+    callback = function(v) setFeature("water", v) end,
+})
+controls.post = Effects:CreateToggle({
+    name = "NO POST EFFECTS",
+    flag = "VantaX_NoPostEffects",
+    value = false,
+    callback = function(v) setFeature("post", v) end,
+})
+controls.terrain = Effects:CreateToggle({
+    name = "LOW TERRAIN",
+    description = "Desativa decoração do terreno e nuvens.",
+    flag = "VantaX_LowTerrain",
+    value = false,
+    callback = function(v) setFeature("terrain", v) end,
+})
+
+Settings:CreateSection({ name = "🎅 CHRISTMAS SETTINGS" })
+Settings:CreateText({ name = "MERRY CHRISTMAS", text = "🎄  ✦  ❄  ✦  🎁  ✦  ☃️  ✦  🔔\nVantaX Hub • Red & Snow Edition" })
+Settings:CreateButton({
+    name = "RESTORE ORIGINAL GRAPHICS",
+    description = "Desfaz as alterações gráficas registradas pelo VantaX.",
+    callback = function()
+        restoreGraphics()
+        for _, control in pairs(controls) do
+            if control and control.Set then pcall(function() control:Set(false, true) end) end
+        end
+        Window:Notify({ title = "VantaX Hub", content = "Gráficos originais restaurados! 🎄", duration = 4 })
+    end,
+})
+Settings:CreateButton({
+    name = "REAPPLY POTATO MODE",
+    callback = function()
+        setAllPotato(true)
+        Window:Notify({ title = "VantaX Hub", content = "Modo batata aplicado. FPS depende do aparelho!", duration = 4 })
+    end,
+})
+
+if type(setfpscap) == "function" then pcall(function() setfpscap(fpsCap) end) end
+
+Window:Notify({
+    title = "VantaX Hub 🎄",
+    content = "Christmas Potato Edition carregada! Rayfield Gen2 estável.",
     duration = 5,
 })
 
-print("[VantaX Hub] Rayfield Blood Red Edition loaded")
+-- Restore the game's graphics and stop the counter when the window is unloaded.
+-- Rayfield handles its own unload; the connection is also protected against stale UI.
+if fpsConnection then
+    task.spawn(function()
+        while not Window.unloaded do task.wait(1) end
+        restoreGraphics()
+        if fpsConnection then fpsConnection:Disconnect() end
+    end)
+end
